@@ -1,0 +1,34 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          Z=$(ls *.zip | head -n 1)
+          unzip -o -q "$Z" -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build
+        run: |
+          gradle -p src/BasarWorld assembleRelease
+          cp src/BasarWorld/app/build/outputs/apk/release/app-release.apk BasarWorld.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BasarWorld-apk
+          path: BasarWorld.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" BasarWorld.apk --title "Basar World v${{ github.run_number }}" --notes "Android APK"
